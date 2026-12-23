@@ -30,6 +30,12 @@ button[aria-pressed=true]{background:var(--chalk);color:var(--deep);border-color
 #pins b{display:block;font:800 26px/1 var(--big);margin-bottom:3px}
 .stage{background:var(--deep);margin-top:28px;padding-block:24px 32px}
 .head{display:flex;gap:10px 24px;align-items:end;justify-content:space-between;flex-wrap:wrap;margin-bottom:14px}
+html{scroll-behavior:smooth}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:0 28px;padding-bottom:26px}.keys a{text-decoration:none;border-top:2px solid var(--rule);padding:12px 0;transition:border-color .2s}.keys a:hover{border-color:var(--ball)}.keys a:focus-visible{outline:3px solid var(--ball);outline-offset:4px}
+.keys b{display:block;font:800 52px/1 var(--big);color:var(--ball);font-variant-numeric:tabular-nums}.keys span{display:block;margin-top:4px;color:var(--mute);font-size:15px;line-height:1.4}
+#share{min-height:48px}#pins button{transition:background .25s,color .25s,border-color .25s}button:active,#yt:active{transform:translateY(1px)}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,24px);background:var(--chalk);color:var(--deep);font-weight:600;padding:12px 20px;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:9;max-width:calc(100vw - 32px)}#toast.on{opacity:1;transform:translate(-50%,0)}
+.anim .bar,.anim .dv span.t{clip-path:inset(-12px 100% -12px 0);transition:clip-path .8s cubic-bezier(.2,.7,.2,1)}.anim .bar.in,.anim .dv span.t.in{clip-path:inset(-12px 0 -12px 0)}
 .ctl{display:flex;gap:10px;flex-wrap:wrap}#yt{display:flex;align-items:center;min-height:48px;padding:0 20px;font-weight:600;font-size:17px;text-decoration:none;color:var(--deep);background:var(--ball)}#yt:hover{background:var(--chalk)}#yt:focus-visible{outline:3px solid var(--chalk);outline-offset:2px}.local #yt{color:var(--chalk);background:none;border:1.5px solid var(--rule)}.seg{display:flex}.seg button{font-size:17px;padding:0 20px;min-height:48px}.seg button[aria-pressed=true]{background:var(--ball);border-color:var(--ball)}.seg button+button{border-left:0}
 .desk{display:grid;grid-template-columns:minmax(0,1fr) 316px;gap:14px;align-items:start}.read{grid-column:1/-1}
 .view{position:relative;aspect-ratio:1858/1042;background:#071d12;overflow:hidden}
@@ -63,9 +69,9 @@ svg.fx g.p,svg.fx .avg{transition:transform .9s cubic-bezier(.4,0,.2,1),opacity 
 .sp{display:flex;gap:4px;margin-top:14px}.sp div{flex:var(--w) 1 0;border-top:6px solid var(--c);padding-top:8px;font-size:14px;line-height:1.35}.sp b{display:block;font:800 34px/1 var(--big)}
 .sub{border-top:3px solid var(--c);padding:10px 0 16px}.sub b{font:800 22px var(--big)}
 footer{padding-block:24px 40px;font-size:14px;color:var(--mute)}a{color:inherit}
-@media(max-width:900px){#yt{font-size:15px;padding:0 14px}.sp{display:grid;grid-template-columns:1fr 1fr;gap:16px 10px}header{grid-template-columns:1fr}.desk{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.view{grid-column:1/-1}.read{grid-column:auto}#pins{grid-template-columns:repeat(7,auto);overflow-x:auto;scrollbar-width:none}#pins button{min-width:62px}#pins span{display:none}#pins button{text-align:center}
+@media(max-width:900px){.keys{gap:0 14px}.keys b{font-size:36px}.keys span{font-size:13px}#share{font-size:15px;min-height:44px}#yt{font-size:15px;padding:0 14px}.sp{display:grid;grid-template-columns:1fr 1fr;gap:16px 10px}header{grid-template-columns:1fr}.desk{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.view{grid-column:1/-1}.read{grid-column:auto}#pins{grid-template-columns:repeat(7,auto);overflow-x:auto;scrollbar-width:none}#pins button{min-width:62px}#pins span{display:none}#pins button{text-align:center}
 .read{flex-direction:column;align-items:start;margin:0;gap:18px}.kmh{font-size:72px;min-width:0}.bits{flex-direction:column}.two{grid-template-columns:1fr}}
-@media(prefers-reduced-motion:reduce){svg.fx g.p,svg.fx .avg{transition:none}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}#toast,#pins button{transition:none}svg.fx g.p,svg.fx .avg{transition:none}}
 </style>
 </head>
 <body>
@@ -74,6 +80,7 @@ footer{padding-block:24px 40px;font-size:14px;color:var(--mute)}a{color:inherit}
   <h1>On the hour, France's left side dropped 25 metres deeper</h1></div>
   <p class="m">Belgium had 62% of the ball, but France had the better chances: 1.68 expected goals to 0.57. France pushed up for a few minutes after Umtiti scored in the 51st. Then, in the spell after Belgium brought on Mertens at 60', Matuidi and Hernandez stopped going forward. I rebuilt the match from open data and computer vision, then checked all 64 World Cup games to see whether leading teams always sit back.</p>
 </header>
+<nav class="w keys" id="keys" aria-label="Main findings" hidden></nav>
 
 <div class="w">
   <svg id="mom" role="img" aria-label="Match momentum by minute, with the seven timings marked"></svg>
@@ -81,7 +88,7 @@ footer{padding-block:24px 40px;font-size:14px;color:var(--mute)}a{color:inherit}
 </div>
 
 <div class="stage"><div class="w">
-  <div class="head"><h2 id="ttl">Loading the match</h2><div class="ctl"><a id="yt" target="_blank" rel="noopener"></a><div class="seg" id="mode" role="group" aria-label="Camera view" hidden><button type="button" id="mv">TV footage</button><button type="button" id="mc">Computer view</button></div></div></div>
+  <div class="head"><h2 id="ttl">Loading the match</h2><div class="ctl"><button type="button" id="share">Copy link to this moment</button><a id="yt" target="_blank" rel="noopener"></a><div class="seg" id="mode" role="group" aria-label="Camera view" hidden><button type="button" id="mv">TV footage</button><button type="button" id="mc">Computer view</button></div></div></div>
   <div class="desk">
     <div class="view" id="view"><video id="vid" muted playsinline preload="auto" hidden aria-label="Match footage of this moment"></video><canvas id="cam" width="1280" height="718" role="img" aria-label="The camera's view, redrawn from the tracked players and ball"></canvas><div class="note" id="note" hidden></div></div>
     <canvas id="top" width="680" height="1050" role="img" aria-label="The same seconds from above, attack going up the page"></canvas>
@@ -107,7 +114,7 @@ footer{padding-block:24px 40px;font-size:14px;color:var(--mute)}a{color:inherit}
   <p class="m" style="margin-top:14px">Hollow dots are each player's average position on the ball before the goal. Solid dots run from Belgium's first change to France's first (59' to 84'). Yellow lines mark moves too big to be chance (95% bootstrap range). Between the goal and 59' neither Hernandez nor Matuidi had moved back. Belgium's listed right back, Chadli, played level with De Bruyne, which left three at the back when they had the ball. France had few touches in that later spell (9 to 19 each), so read the distances as approximate.</p>
 </div></section>
 
-<section class="s"><div class="w">
+<section class="s" id="leading"><div class="w">
   <h2>Did France always drop deeper after going ahead?</h2>
   <p style="margin-top:12px" id="leadp"></p>
   <div class="two">
@@ -120,7 +127,7 @@ footer{padding-block:24px 40px;font-size:14px;color:var(--mute)}a{color:inherit}
   <p class="m" style="margin-top:14px">Average distance of France's defending from their own goal. They were already deep before the goal, went up the pitch for eight minutes after it, then dropped when Mertens came on. Over the whole match those cancel out, which is why Belgium is the odd one out above.</p>
 </div></section>
 
-<section class="s light"><div class="w">
+<section class="s light" id="belgium"><div class="w">
   <h2>What could Belgium have done better?</h2>
   <div class="two">
     <div><h3>They found something, then lost it</h3><div class="sp" id="belsp"></div><p style="margin-top:14px" id="belp"></p></div>
@@ -143,6 +150,7 @@ footer{padding-block:24px 40px;font-size:14px;color:var(--mute)}a{color:inherit}
   </div>
 </div></section>
 
+<div id="toast" role="status"></div>
 <footer class="w">Match events: <a href="https://github.com/statsbomb/open-data">StatsBomb Open Data</a>. Players and ball: YOLO and a pitch homography, run on a recording of the broadcast. YOLO only finds people, so the names were added from the shirt numbers in the footage; a box nobody could be sure of has no name. The camera only shows part of the pitch, so only players on screen appear. In the camera view the figures, stands and goals are illustrations; positions, boxes and pitch lines come from the tracking. Tournament comparisons use all 64 World Cup 2018 matches in StatsBomb Open Data. Mbappé's 37 km/h: <a href="https://inside.fifa.com/fr/news/mbappe-plus-vite-que-tout-le-monde">FIFA</a>. Real footage: FIFA's <a href="https://www.youtube.com/watch?v=XnTYFrDMy6w">10-Minute Match</a>. Further reading on protecting a lead: <a href="https://www.sfu.ca/~tswartz/papers/bus.pdf">Guan, Cao and Swartz, "Parking the Bus"</a>. Momentum each minute: 10 × expected goals, plus 1 per completed pass or carry into the box, plus 0.25 per one into the final third, smoothed.</footer>
 
 <script>
@@ -401,7 +409,22 @@ if (SP) { const find = (c, n) => c.players.find(x => x.player === n), who = "Mba
   $("spp").textContent = `About ${a.best} km/h in the ${SP[0].label} counter and ${b2.best} in the ${SP[1].label} one, so quick, but not flat out: FIFA reported 37 km/h for him against Argentina earlier in the tournament. In the first counter ${runners.slice(0, 2).join(" and ")} ran just as fast. In the last one the runner to watch was ${top1.player}, at about ${top1.best}.`;
   $("speeds").innerHTML = SP.map(c => `<div><h3>${esc(c.label)} counter</h3>${c.players.slice(0, 6).map(x => `<div class="shot"><span>${x.player === who ? `<strong>${who}</strong>` : esc(x.player)}</span><div class="bar"><i style="width:${x.best / 37 * 100}%;background:${tc(x.team)}"></i></div><b>${x.best} km/h</b></div>`).join("")}</div>`).join(""); }
 
-pick(2);
+// ---- the findings in three numbers, for anyone who only stays ten seconds
+if (LD && BX && BX.spells.length > 3) { const n = x => x.cross + x.pass + x.carry, f = LD.team.defending.filter(x => x.change != null);
+  $("keys").innerHTML = [["#leading", Math.abs(LD.effect.defending.leading.metres).toFixed(1) + " m", `deeper: how teams defended once they led, across all ${LD.matches} matches`],
+    ["#leading", `${f.filter(x => x.change < 0).length} of ${f.length}`, "times France led, they dropped deeper too. This match was the exception"],
+    ["#belgium", `${n(BX.spells[2])} to ${n(BX.spells[3])}`, `Belgium's attempts to get into the box, in the ${Math.round(BX.spells[2].end - BX.spells[2].start)} minutes before Fellaini went off and the ${Math.round(BX.spells[3].end - BX.spells[3].start)} after`]].map(([h, b, t]) => `<a href="${h}"><b>${b}</b><span>${t}</span></a>`).join(""); $("keys").hidden = false; }
+// ---- a link to one moment, e.g. index.html#65
+const tag = m => m.label.replace("'", ""), wanted = () => M.findIndex(m => tag(m) === decodeURIComponent(location.hash.slice(1)));
+let hush; const say = t => { $("toast").textContent = t; $("toast").classList.add("on"); clearTimeout(hush); hush = setTimeout(() => $("toast").classList.remove("on"), 2400); };
+$("share").onclick = async () => { const u = location.href.split("#")[0] + "#" + tag(M[cur]); try { await navigator.clipboard.writeText(u); say(`Link to ${M[cur].label} copied`); } catch { prompt("Copy this link:", u); } };
+addEventListener("hashchange", () => { const i = wanted(); if (i >= 0) { pick(i); document.querySelector(".stage").scrollIntoView(); } });
+// left and right arrows step through the timings
+addEventListener("keydown", e => { if (e.target.closest("input,a") || !["ArrowLeft", "ArrowRight"].includes(e.key) || e.metaKey || e.altKey) return; e.preventDefault(); pick((cur + (e.key === "ArrowRight" ? 1 : M.length - 1)) % M.length); });
+// bars grow in when they come into view
+if (!still && "IntersectionObserver" in window) { document.body.classList.add("anim"); const io = new IntersectionObserver(q => q.forEach(x => { if (x.isIntersecting) { x.target.classList.add("in"); io.unobserve(x.target); } }), { threshold: 0 }); document.querySelectorAll(".bar,.dv span.t").forEach(x => io.observe(x)); }
+
+const first = wanted(); pick(first < 0 ? 2 : first); if (first >= 0) document.querySelector(".stage").scrollIntoView();
 setMode(footage);
 if (!playing) $("play").textContent = "Play";
 requestAnimationFrame(n => { last = n; tick(n); });
