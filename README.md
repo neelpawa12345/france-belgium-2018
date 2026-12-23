@@ -12,7 +12,7 @@ The worked example is **France at the 2018 World Cup**, which they won.
 ![France's average shape in every match](outputs/france_formations_all_matches.png)
 
 ---
-
+**[See the interactive page](https://neelpawa12345.github.io/france-belgium-2018)**
 
 
 ## Key findings: France 1-0 Belgium, World Cup semi-final 2018
