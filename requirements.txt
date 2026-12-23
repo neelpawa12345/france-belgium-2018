@@ -1,0 +1,13 @@
+# Install with:  pip install -r requirements.txt
+# Versions pinned to what was tested on Python 3.9 (macOS).
+pandas==2.3.3
+matplotlib==3.9.4
+scikit-learn==1.6.1
+mplsoccer==1.4.0      # 1.5+ needs Python 3.10 or newer
+requests==2.32.5
+urllib3<2             # avoids an SSL warning on the Mac's built-in Python
+ultralytics==8.4.243  # YOLO - https://github.com/ultralytics/ultralytics (also installs PyTorch)
+lap                   # used by YOLO's player tracking
+supervision==0.29.1   # helpers for tracking, drawing boxes and pitch maps (Roboflow)
+imageio-ffmpeg==0.6.0 # bundled ffmpeg: reads big videos fast, writes H.264 mp4 (script 08)
+coremltools==9.0; sys_platform == "darwin"  # Mac only: runs YOLO on the Apple Neural Engine (script 08)

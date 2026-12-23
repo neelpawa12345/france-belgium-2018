@@ -1,0 +1,24 @@
+player,jersey_number,apps,starts,minutes,goals,assists,shots,xG,cards
+Raphaël Varane,4,7,7,663,1,0,4,0.36,
+N'Golo Kanté,13,7,7,622,0,0,1,0.04,"Yellow Card, Yellow Card"
+Lucas Hernandez,21,7,7,619,0,2,5,0.29,Yellow Card
+Antoine Griezmann,7,7,7,583,4,2,21,3.56,
+Hugo Lloris,1,6,6,570,0,0,0,0.0,
+Benjamin Pavard,2,6,6,570,1,0,4,0.14,
+Samuel Umtiti,5,6,6,569,1,0,2,0.09,
+Olivier Giroud,9,7,6,568,0,1,15,1.51,Yellow Card
+Paul Pogba,6,6,6,565,1,0,7,0.36,Yellow Card
+Kylian Mbappé,10,7,6,550,4,0,8,1.78,"Yellow Card, Yellow Card"
+Blaise Matuidi,14,5,4,346,0,0,5,0.3,"Yellow Card, Yellow Card"
+Corentin Tolisso,12,5,2,210,0,1,2,0.22,Yellow Card
+Ousmane Dembélé,11,4,2,177,0,0,3,0.09,
+Steven Nzonzi,15,5,1,168,0,0,0,0.0,
+Nabil Fekir,18,6,0,94,0,0,4,0.06,
+Steve Mandanda,16,1,1,93,0,0,0,0.0,
+Presnel Kimpembe,3,1,1,93,0,0,0,0.0,
+Thomas Lemar,8,1,1,93,0,0,1,0.03,
+Djibril Sidibé,19,1,1,93,0,0,0,0.0,
+Benjamin Mendy,22,1,0,44,0,0,0,0.0,
+Florian Thauvin,20,1,0,7,0,0,0,0.0,
+Alphonse Areola,23,0,0,0,0,0,0,0.0,
+Adil Rami,17,0,0,0,0,0,0,0.0,

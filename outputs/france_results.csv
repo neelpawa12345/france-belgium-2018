@@ -1,0 +1,8 @@
+date,stage,opponent,score,result,formation,shots,opp_shots,xG,opp_xG,passes
+2018-06-16,Group Stage,Australia,2-1,W,4-3-3,12,5,1.56,0.98,549
+2018-06-21,Group Stage,Peru,1-0,W,4-2-3-1,12,12,1.86,0.63,435
+2018-06-26,Group Stage,Denmark,0-0,D,4-2-3-1,11,5,0.42,0.14,699
+2018-06-30,Round of 16,Argentina,4-3,W,4-2-3-1,9,12,1.64,1.45,350
+2018-07-06,Quarter-finals,Uruguay,2-0,W,4-2-3-1,11,10,0.54,0.69,567
+2018-07-10,Semi-finals,Belgium,1-0,W,4-2-3-1,19,9,1.68,0.57,367
+2018-07-15,Final,Croatia,4-2,W,4-4-2,8,15,1.1,1.48,292
