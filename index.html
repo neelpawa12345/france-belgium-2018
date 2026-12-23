@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>France v Belgium, rebuilt</title>
+<meta name="description" content="A World Cup semi-final rebuilt from open data and computer vision. Pick a timing and watch the tracked players, the ball's speed and both formations move together.">
+<meta property="og:title" content="France v Belgium, rebuilt from data">
+<meta property="og:description" content="Pick a timing and watch the tracked players, the ball's speed and both formations move together.">
+<meta name="claude:search" content="An interactive match desk for the 2018 World Cup semi-final, France 1-0 Belgium. Pick a timing on the momentum chart and watch the camera view redrawn from computer vision, a top-down board and the ball's speed play in step, with both formations underneath. Chalk lines on deep green. A football tactics replay, like a TV analyst's telestrator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Saira+Extra+Condensed:wght@600;800&family=Saira:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--g:#0f3d26;--deep:#0a2b1b;--up:#17502f;--chalk:#f3f6ec;--mute:#b3ccbc;--fra:#3d7bff;--bel:#ff4a55;--ball:#ffd23f;--rule:rgba(243,246,236,.22);--big:"Saira Extra Condensed","Arial Narrow",sans-serif}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--g);color:var(--chalk);font:16px/1.55 Saira,system-ui,sans-serif;overflow-x:clip}
+.w{max-width:1280px;margin:0 auto;padding-inline:max(16px,3vw)}
+h1,h2,h3{font-family:var(--big);font-weight:800;line-height:1.02;margin:0;text-wrap:balance}
+h1{font-size:clamp(38px,6vw,68px)}h2{font-size:clamp(30px,4vw,44px)}h3{font-size:26px}
+p{margin:0;max-width:68ch}.m{color:var(--mute)}
+header{display:grid;grid-template-columns:1.25fr 1fr;gap:16px 48px;align-items:end;padding-block:clamp(24px,4vw,48px) 24px}
+.sc{font:600 20px var(--big);margin-bottom:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.sc b{padding:2px 12px;color:#fff;font-size:26px;font-weight:800}.f{background:#2459d6}.b{background:#cf2536}
+button{font:600 16px Saira,sans-serif;color:var(--chalk);background:transparent;border:1.5px solid var(--rule);min-height:44px;padding:0 14px;cursor:pointer}
+button:hover{border-color:var(--chalk)}button:focus-visible,input:focus-visible,video:focus-visible{outline:3px solid var(--ball);outline-offset:2px}
+button[aria-pressed=true]{background:var(--chalk);color:var(--deep);border-color:var(--chalk)}
+#mom{width:100%;height:136px;display:block;cursor:pointer}
+#pins{margin-top:8px;display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+#pins button{display:block;text-align:left;padding:8px 10px;line-height:1.25;font-size:14px;font-weight:500;border-top:4px solid var(--c)}
+#pins b{display:block;font:800 26px/1 var(--big);margin-bottom:3px}
+.stage{background:var(--deep);margin-top:28px;padding-block:24px 32px}
+.head{display:flex;gap:10px 24px;align-items:end;justify-content:space-between;flex-wrap:wrap;margin-bottom:14px}
+.ctl{display:flex;gap:10px;flex-wrap:wrap}#yt{display:flex;align-items:center;min-height:48px;padding:0 20px;font-weight:600;font-size:17px;text-decoration:none;color:var(--deep);background:var(--ball)}#yt:hover{background:var(--chalk)}#yt:focus-visible{outline:3px solid var(--chalk);outline-offset:2px}.local #yt{color:var(--chalk);background:none;border:1.5px solid var(--rule)}.seg{display:flex}.seg button{font-size:17px;padding:0 20px;min-height:48px}.seg button[aria-pressed=true]{background:var(--ball);border-color:var(--ball)}.seg button+button{border-left:0}
+.desk{display:grid;grid-template-columns:minmax(0,1fr) 316px;gap:14px;align-items:start}.read{grid-column:1/-1}
+.view{position:relative;aspect-ratio:1858/1042;background:#071d12;overflow:hidden}
+.view video,.view canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#cam{pointer-events:none}
+.note{position:absolute;inset:auto 0 0;padding:10px 16px;background:rgba(7,29,18,.82);font-weight:500}
+#top{width:100%;aspect-ratio:68/105;display:block}
+.read{display:flex;gap:12px 48px;align-items:end;flex-wrap:wrap;margin-top:6px}
+.kmh{font:800 84px/.8 var(--big);color:var(--ball);min-width:172px;font-variant-numeric:tabular-nums}
+.kmh .off{color:var(--mute);opacity:.5}.kmh small{font-size:24px;color:var(--mute);font-weight:600;margin-left:6px}
+.bits{display:flex;gap:8px 44px;flex-wrap:wrap}.bits span{color:var(--mute);font-size:14px;line-height:1.3}.bits b{display:block;font:600 30px/1.1 var(--big);color:var(--chalk);font-variant-numeric:tabular-nums}
+.tl{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;margin-top:16px}
+.tr{position:relative;height:84px}.tr canvas{width:100%;height:100%;display:block}
+.tr input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize}.tr:focus-within{outline:3px solid var(--ball);outline-offset:2px}
+#play{width:88px}
+#an{list-style:none;padding:0;margin:20px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px 28px}
+#an li{border-top:1.5px solid var(--rule);padding-top:8px}
+section.s{padding-block:clamp(32px,5vw,64px)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 32px;margin-top:18px}
+svg.fx{width:100%;height:auto;display:block;background:#17552f}
+svg.fx g.p,svg.fx .avg{transition:transform .9s cubic-bezier(.4,0,.2,1),opacity .5s}
+.th{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:8px;flex-wrap:wrap}
+.light{background:var(--chalk);color:#10261a;--mute:#4c6355;--rule:rgba(16,38,26,.2)}
+.light .two+.two{margin-top:48px}
+.r{display:grid;grid-template-columns:3.4em 1fr 3.4em;gap:10px;align-items:center}.r b{font:800 23px var(--big)}.r b:last-child{text-align:right}
+.lab{margin-top:10px;font-size:15px;color:var(--mute)}
+.bar{display:flex;height:12px;background:var(--rule)}.bar i{display:block}
+.shot{display:grid;grid-template-columns:8.6em 1fr 5.4em;gap:10px;align-items:center;margin:10px 0}
+.dv{margin-top:12px}.dv>div{display:grid;grid-template-columns:7.2em 1fr 4.6em;gap:10px;align-items:center;min-height:38px}.dv b{font:800 22px var(--big);text-align:right}
+.dv span.t{position:relative;height:16px;display:block}.dv span.t *{position:absolute;top:0;bottom:0}.dv .z{width:2px;background:var(--chalk);top:-11px!important;bottom:-11px!important}.dv .r{top:7px!important;bottom:7px!important;background:var(--chalk)}
+.sp{display:flex;gap:4px;margin-top:14px}.sp div{flex:var(--w) 1 0;border-top:6px solid var(--c);padding-top:8px;font-size:14px;line-height:1.35}.sp b{display:block;font:800 34px/1 var(--big)}
+.sub{border-top:3px solid var(--c);padding:10px 0 16px}.sub b{font:800 22px var(--big)}
+footer{padding-block:24px 40px;font-size:14px;color:var(--mute)}a{color:inherit}
+@media(max-width:900px){#yt{font-size:15px;padding:0 14px}.sp{display:grid;grid-template-columns:1fr 1fr;gap:16px 10px}header{grid-template-columns:1fr}.desk{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.view{grid-column:1/-1}.read{grid-column:auto}#pins{grid-template-columns:repeat(7,auto);overflow-x:auto;scrollbar-width:none}#pins button{min-width:62px}#pins span{display:none}#pins button{text-align:center}
+.read{flex-direction:column;align-items:start;margin:0;gap:18px}.kmh{font-size:72px;min-width:0}.bits{flex-direction:column}.two{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){svg.fx g.p,svg.fx .avg{transition:none}}
+</style>
+</head>
+<body>
+<header class="w">
+  <div><div class="sc"><b class="f">FRA 1</b><b class="b">0 BEL</b>World Cup semi-final, 10 July 2018</div>
+  <h1>On the hour, France's left side dropped 25 metres deeper</h1></div>
+  <p class="m">Belgium had 62% of the ball, but France had the better chances: 1.68 expected goals to 0.57. France pushed up for a few minutes after Umtiti scored in the 51st. Then, in the spell after Belgium brought on Mertens at 60', Matuidi and Hernandez stopped going forward. I rebuilt the match from open data and computer vision, then checked all 64 World Cup games to see whether leading teams always sit back.</p>
+</header>
+
+<div class="w">
+  <svg id="mom" role="img" aria-label="Match momentum by minute, with the seven timings marked"></svg>
+  <div id="pins" role="group" aria-label="Pick a timing"></div>
+</div>
+
+<div class="stage"><div class="w">
+  <div class="head"><h2 id="ttl">Loading the match</h2><div class="ctl"><a id="yt" target="_blank" rel="noopener"></a><div class="seg" id="mode" role="group" aria-label="Camera view" hidden><button type="button" id="mv">TV footage</button><button type="button" id="mc">Computer view</button></div></div></div>
+  <div class="desk">
+    <div class="view" id="view"><video id="vid" muted playsinline preload="auto" hidden aria-label="Match footage of this moment"></video><canvas id="cam" width="1280" height="718" role="img" aria-label="The camera's view, redrawn from the tracked players and ball"></canvas><div class="note" id="note" hidden></div></div>
+    <canvas id="top" width="680" height="1050" role="img" aria-label="The same seconds from above, attack going up the page"></canvas>
+      <div class="read">
+        <div class="kmh"><span id="kmh">0</span><small>km/h</small></div>
+        <div class="bits"><span>Fastest so far<b id="mx"></b></span><span>Space on screen<b id="sp"></b></span><span>In the box<b id="bx"></b></span><span>Back line<b id="bl"></b></span></div>
+      </div>
+  </div>
+  <div class="tl"><button type="button" id="play">Pause</button><div class="tr"><canvas id="trace"></canvas><input id="scrub" type="range" min="0" max="22" step="0.04" value="0" aria-label="Move through this moment"></div><button type="button" id="rate" aria-label="Playback speed">1×</button></div>
+  <p class="m" style="font-size:14px;margin-top:6px">The yellow trace is the ball's speed from YOLO. It breaks off when the ball is in the air or out of sight, and dark stretches are close-ups with nothing to track.</p>
+  <ul id="an"></ul>
+</div></div>
+
+<section class="s"><div class="w">
+  <h2 id="shh">Formations</h2>
+  <div class="two" id="shapes"></div>
+  <p class="m" id="shcap" style="margin-top:14px"></p>
+</div></section>
+
+<section class="s light"><div class="w">
+  <h2>The big change: before the goal, and after the hour</h2>
+  <div class="two" id="form"></div>
+  <p class="m" style="margin-top:14px">Hollow dots are each player's average position on the ball before the goal. Solid dots run from Belgium's first change to France's first (59' to 84'). Yellow lines mark moves too big to be chance (95% bootstrap range). Between the goal and 59' neither Hernandez nor Matuidi had moved back. Belgium's listed right back, Chadli, played level with De Bruyne, which left three at the back when they had the ball. France had few touches in that later spell (9 to 19 each), so read the distances as approximate.</p>
+</div></section>
+
+<section class="s"><div class="w">
+  <h2>Did France always drop deeper after going ahead?</h2>
+  <p style="margin-top:12px" id="leadp"></p>
+  <div class="two">
+    <div><h3>Every team, by time since going ahead</h3><div class="dv" id="leadall"></div></div>
+    <div><h3>France, match by match</h3><div class="dv" id="leadfra"></div></div>
+  </div>
+  <p class="m" style="margin-top:14px" id="leadn"></p>
+  <h3 style="margin-top:36px">Against Belgium they pushed up first, then dropped</h3>
+  <div class="sp" id="leadsp"></div>
+  <p class="m" style="margin-top:14px">Average distance of France's defending from their own goal. They were already deep before the goal, went up the pitch for eight minutes after it, then dropped when Mertens came on. Over the whole match those cancel out, which is why Belgium is the odd one out above.</p>
+</div></section>
+
+<section class="s light"><div class="w">
+  <h2>What could Belgium have done better?</h2>
+  <div class="two">
+    <div><h3>They found something, then lost it</h3><div class="sp" id="belsp"></div><p style="margin-top:14px" id="belp"></p></div>
+    <div><h3>Attempts to get into the box</h3><div id="belmix" style="margin-top:10px"></div><p class="m" style="margin-top:12px" id="belq"></p></div>
+  </div>
+  <div class="two">
+    <div><h2>What the substitutions changed</h2><div id="subs" style="margin-top:14px"></div></div>
+    <div><h2>The stat sheet</h2><div id="stats"></div><p class="m" style="margin-top:12px">From StatsBomb. Other stats sites agree on shots and corners, but give Belgium 3 or 4 shots on target and 64% of the ball.</p></div>
+  </div>
+</div></section>
+
+<section class="s"><div class="w">
+  <h2 id="spt">How fast was Mbappé?</h2>
+  <p style="margin-top:12px" id="spp"></p>
+  <div class="two" id="speeds"></div>
+  <p class="m" style="margin-top:14px">Fastest second of each run, from the tracked TV picture. Treat these as good to about 5 km/h: on nine runs with the ball, that's how closely the tracking matched StatsBomb's own distance and time. A top speed is missed if the player is off screen or hidden at that moment.</p>
+  <div class="two" style="margin-top:48px">
+    <div><h2>Can a TV picture measure ball speed?</h2><p class="m" id="ballp" style="margin-top:12px"></p></div>
+    <div><h2>Hardest shots</h2><div id="shots" style="margin-top:12px"></div><p class="m">From StatsBomb's distance and time. A shot lasts a fraction of a second, so these are rough.</p></div>
+  </div>
+</div></section>
+
+<footer class="w">Match events: <a href="https://github.com/statsbomb/open-data">StatsBomb Open Data</a>. Players and ball: YOLO and a pitch homography, run on a recording of the broadcast. YOLO only finds people, so the names were added from the shirt numbers in the footage; a box nobody could be sure of has no name. The camera only shows part of the pitch, so only players on screen appear. In the camera view the figures, stands and goals are illustrations; positions, boxes and pitch lines come from the tracking. Tournament comparisons use all 64 World Cup 2018 matches in StatsBomb Open Data. Mbappé's 37 km/h: <a href="https://inside.fifa.com/fr/news/mbappe-plus-vite-que-tout-le-monde">FIFA</a>. Real footage: FIFA's <a href="https://www.youtube.com/watch?v=XnTYFrDMy6w">10-Minute Match</a>. Further reading on protecting a lead: <a href="https://www.sfu.ca/~tswartz/papers/bus.pdf">Guan, Cao and Swartz, "Parking the Bus"</a>. Momentum each minute: 10 × expected goals, plus 1 per completed pass or carry into the box, plus 0.25 per one into the final third, smoothed.</footer>
+
+<script>
+// the real clips only exist on the computer that made them; the online version never asks for them
+if (/^(file:|http:\/\/(localhost|127\.))/.test(location.href)) for (const d of ["clips/", "../../soccer-playbook/web/clips/"])      // next to this page, or in the project folder
+  document.write(`<script src="${d}clips.js" onload="window.CLIP_DIR=window.CLIP_DIR||'${d}'"><\/script>`);
+</script>
+<script src="data.js" onerror="document.getElementById('ttl').textContent='The match data (data.js) is missing: run 16_web_page.py'"></script>
+<script>
+if (window.DATA) {
+const D = window.DATA, M = D.moments, $ = i => document.getElementById(i);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const COL = ["#3d7bff", "#ff4a55", "#ffd23f"], L = 105, W = 68, [VW, VH] = D.size, FPS = 25;
+const tc = t => t === D.home ? COL[0] : COL[1], sh = t => t === D.home ? D.home_short : D.away_short;
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let cur = 0, t = 0, playing = !still, rate = 1, footage = !!window.CLIPS, prev = null;
+const cam = $("cam"), c = cam.getContext("2d"), top_ = $("top"), b = top_.getContext("2d"), tr = $("trace"), g = tr.getContext("2d"), vid = $("vid");
+
+// ---- pitch lines in metres
+const arc = (x, y, r, a, z) => Array.from({ length: 73 }, (_, i) => { const q = a + (z - a) * i / 72; return [x + r * Math.cos(q), y + r * Math.sin(q)]; });
+const box = (x, d, w) => [[x, (W - w) / 2], [x + d, (W - w) / 2], [x + d, (W + w) / 2], [x, (W + w) / 2]];
+const th = Math.acos(5.5 / 9.15);
+const LINES = [[[0, 0], [L, 0], [L, W], [0, W], [0, 0]], [[L / 2, 0], [L / 2, W]], arc(L / 2, W / 2, 9.15, 0, 2 * Math.PI), box(0, 16.5, 40.32), box(L, -16.5, 40.32), box(0, 5.5, 18.32), box(L, -5.5, 18.32), arc(11, W / 2, 9.15, -th, th), arc(L - 11, W / 2, 9.15, Math.PI - th, Math.PI + th)]
+  .map(l => l.flatMap((p, i) => i ? Array.from({ length: 6 }, (_, k) => [l[i - 1][0] + (p[0] - l[i - 1][0]) * (k + 1) / 6, l[i - 1][1] + (p[1] - l[i - 1][1]) * (k + 1) / 6]) : [p]));
+
+// ---- what was tracked at time t, gliding between saved frames
+const mix = (a, z, k) => a + (z - a) * k;
+function at(m, t) {
+  const q = t / D.step, i = Math.min(m.frames.length - 1, Math.max(0, Math.floor(q))), k = q - i, A = m.frames[i], Z = m.frames[i + 1];
+  if (!A) return null;
+  if (!Z || Z.s !== A.s) return A;
+  const key = p => p[8] || p[0], by = new Map(Z.p.map(p => [key(p), p]));
+  return { s: A.s, l: k < .5 ? A.l : Z.l, h: A.h && Z.h ? A.h.map((v, j) => mix(v, Z.h[j], k)) : A.h,
+    p: A.p.map(p => { const z = by.get(key(p)); return z ? p.map((v, j) => j < 2 || j > 7 || v == null || z[j] == null ? v : mix(v, z[j], k)) : p; }) };
+}
+M.forEach(m => { m.bk = new Map(m.ball.map(q => [q[0], q])); });
+const ballAt = (m, t) => { const k = Math.round(t * FPS); return m.bk.get(k) || m.bk.get(k - 1) || m.bk.get(k + 1); };
+
+// ---- projecting metres into the camera picture
+function lens(f) {
+  const h = f.h; if (!h) return null;
+  const on = f.p.find(p => p[6] != null), s = Math.sign(h[6] * on[6] + h[7] * on[7] + h[8]) || 1;
+  const P = (x, y) => [(h[0] * x + h[1] * y + h[2]) * s, (h[3] * x + h[4] * y + h[5]) * s, (h[6] * x + h[7] * y + h[8]) * s];
+  const E = .02;
+  const cut = (a, z) => { const k = (E - a[2]) / (z[2] - a[2]); return a.map((v, i) => mix(v, z[i], k)); };
+  return { P,
+    line(pts) { let pen = false, last = null; for (const [x, y] of pts) { let q = P(x, y); if (last && (last[2] < E) !== (q[2] < E)) { const m = cut(last, q); pen ? c.lineTo(m[0] / m[2], m[1] / m[2]) : c.moveTo(m[0] / m[2], m[1] / m[2]); pen = !pen; } if (q[2] >= E) { pen ? c.lineTo(q[0] / q[2], q[1] / q[2]) : c.moveTo(q[0] / q[2], q[1] / q[2]); pen = true; } last = q; } },
+    poly(pts) { const q = pts.map(p => P(p[0], p[1])), o = []; q.forEach((a, i) => { const z = q[(i + 1) % q.length]; if (a[2] >= E) o.push(a); if ((a[2] < E) !== (z[2] < E)) o.push(cut(a, z)); }); o.forEach((a, i) => i ? c.lineTo(a[0] / a[2], a[1] / a[2]) : c.moveTo(a[0] / a[2], a[1] / a[2])); if (o.length) c.closePath(); } };
+}
+const stand = (() => { const s = document.createElement("canvas"); s.width = 1280; s.height = 718; const x = s.getContext("2d"); x.fillStyle = "#071d12"; x.fillRect(0, 0, 1280, 718); let r = 7; const rnd = () => (r = r * 16807 % 2147483647) / 2147483647; for (let y = 6; y < 718; y += 11) for (let i = y % 2 * 5; i < 1280; i += 11) { x.fillStyle = ["#12382a", "#173f2c", "#1d4a35", "#24406e", "#5a2430"][Math.floor(rnd() * rnd() * 5)]; x.beginPath(); x.arc(i + rnd() * 4, y + rnd() * 4, 3.4, 0, 7); x.fill(); } return s; })();
+const near = (pl, x, y) => { let d = 324, w = -1; for (const p of pl) { const e = (p[6] - x) ** 2 + (p[7] - y) ** 2; if (e < d) { d = e; w = p[1]; } } return w; };
+
+function drawCam(m, f, bl) {
+  c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 1280, 718);
+  const big = cam.clientWidth > 620, z = big ? 1 : 1.7;
+  if (!footage) c.drawImage(stand, 0, 0);
+  const lz = f && lens(f);
+  c.setTransform(1280 / VW, 0, 0, 718 / VH, 0, 0);
+  const pl = f ? f.p.filter(p => p[1] < 2 && p[6] != null) : [];
+  if (lz) {
+    if (!footage) {
+      c.fillStyle = "#123f2a"; c.beginPath(); lz.poly([[-7, -5], [L + 7, -5], [L + 7, W + 6], [-7, W + 6]]); c.fill();
+      c.fillStyle = "#164a31"; c.beginPath(); for (let i = 0; i < 14; i += 2) lz.poly([[i * 7.5, 0], [i * 7.5 + 7.5, 0], [i * 7.5 + 7.5, W], [i * 7.5, W]]); c.fill();
+    }
+    for (const w of [0, 1]) { c.beginPath(); for (let x = 0; x < L; x += 2.5) for (let y = 0; y < W; y += 2.52) if (near(pl, x + 1.25, y + 1.26) === w) lz.poly([[x, y], [x + 2.5, y], [x + 2.5, y + 2.52], [x, y + 2.52]]); c.fillStyle = w ? `rgba(255,74,85,${footage ? .2 : .4})` : `rgba(61,123,255,${footage ? .24 : .42})`; c.fill(); }
+    if (!footage) {
+      c.strokeStyle = "rgba(243,246,236,.88)"; c.lineWidth = 5; c.lineJoin = "round"; c.beginPath(); LINES.forEach(l => lz.line(l)); c.stroke();
+      const hs = pl.map(p => (p[5] - p[3])), mh = hs.reduce((a, q) => a + q, 0) / hs.length / 1.8;          // px per metre of height
+      for (const gx of [0, L]) { const a = lz.P(gx, W / 2 - 3.66), q = lz.P(gx, W / 2 + 3.66); if (a[2] > .05 && q[2] > .05) { const [x1, y1, x2, y2] = [a[0] / a[2], a[1] / a[2], q[0] / q[2], q[1] / q[2]]; c.lineWidth = 9; c.strokeStyle = "#fff"; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x1, y1 - 2.44 * mh); c.lineTo(x2, y2 - 2.44 * mh); c.lineTo(x2, y2); c.stroke(); } }
+    }
+    if (f.l[0] != null) { const x = m.flip ? f.l[0] : L - f.l[0]; c.strokeStyle = COL[2]; c.lineWidth = 4; c.setLineDash([18, 12]); c.beginPath(); lz.line(Array.from({ length: 18 }, (_, i) => [x, i * 4])); c.stroke(); c.setLineDash([]); }
+    if (m.shot && Math.abs(t - m.shot.t + .4) < .8) { const X = x => m.flip ? L - x : x, Y = y => m.flip ? W - y : y; c.fillStyle = "rgba(255,210,63,.4)"; c.beginPath(); lz.poly([[X(m.shot.x), Y(m.shot.y)], [X(L), Y(W / 2 - 3.66)], [X(L), Y(W / 2 + 3.66)]]); c.fill(); }
+  } else if (!footage && f) { c.fillStyle = "#123f2a"; c.fillRect(0, VH * .2, VW, VH * .8); }
+  if (f) for (const p of [...f.p].sort((a, q) => a[5] - q[5])) {
+    const [, w, x1, y1, x2, y2] = p, col = COL[w], bw = x2 - x1, bh = y2 - y1, cx = (x1 + x2) / 2;
+    if (!footage) {
+      c.fillStyle = "rgba(4,20,12,.45)"; c.beginPath(); c.ellipse(cx + bh * .07, y2, bh * .24, bh * .06, 0, 0, 7); c.fill();
+      const s = p[6] == null ? 0 : Math.sin((p[6] + p[7]) * 1.9) * .13 * bh; c.lineCap = "round"; c.lineWidth = bh * .085; c.strokeStyle = "#f3f6ec";
+      c.beginPath(); c.moveTo(cx - bh * .04, y1 + bh * .56); c.lineTo(cx - s, y2 - bh * .03); c.moveTo(cx + bh * .04, y1 + bh * .56); c.lineTo(cx + s, y2 - bh * .03); c.stroke();
+      c.strokeStyle = col; c.lineWidth = bh * .07; c.beginPath(); c.moveTo(cx - bh * .1, y1 + bh * .25); c.lineTo(cx - bh * .15 + s * .5, y1 + bh * .47); c.moveTo(cx + bh * .1, y1 + bh * .25); c.lineTo(cx + bh * .15 - s * .5, y1 + bh * .47); c.stroke();
+      c.fillStyle = col; c.beginPath(); c.roundRect(cx - bh * .115, y1 + bh * .19, bh * .23, bh * .37, bh * .05); c.fill();
+      c.fillStyle = "#f3f6ec"; c.beginPath(); c.arc(cx, y1 + bh * .1, bh * .075, 0, 7); c.fill();
+    }
+    const k = Math.max(9, bw * .26); c.strokeStyle = col; c.lineWidth = 3 * z; c.lineCap = "butt"; c.beginPath();
+    for (const [x, y, dx, dy] of [[x1, y1, k, k], [x2, y1, -k, k], [x1, y2, k, -k], [x2, y2, -k, -k]]) { c.moveTo(x + dx, y); c.lineTo(x, y); c.lineTo(x, y + dy); } c.stroke();
+  }
+  // the names go on last so no player covers one, and step up when two would overlap. On a phone: just whoever is on the ball
+  if (f) { const k = big ? 1 : 1.9, put = []; let ps = f.p.filter(p => p[8]); if (!big) ps = bl ? ps.filter(p => p[1] < 2).map(p => [Math.hypot((p[2] + p[4]) / 2 - bl[1], p[5] - bl[2]), p]).sort((a, q) => a[0] - q[0]).slice(0, 1).filter(q => q[0] < 130).map(q => q[1]) : [];
+    c.font = `600 ${22 * k}px Saira, sans-serif`; c.textAlign = "center";
+    for (const p of ps.sort((a, q) => q[5] - a[5])) { const w = c.measureText(p[8]).width + 14 * k, h = 28 * k, x = Math.min(VW - w, Math.max(0, (p[2] + p[4]) / 2 - w / 2)); let y = Math.max(0, p[3] - h - 5); for (let n = 0; n < 4; n++) { const o = put.find(o => x < o[0] + o[2] && x + w > o[0] && y < o[1] + h && y + h > o[1]); if (!o) break; y = o[1] - h - 2; }
+      put.push([x, y, w]); c.fillStyle = [ "#2459d6", "#cf2536", COL[2] ][p[1]]; c.fillRect(x, y, w, h); c.fillStyle = p[1] === 2 ? "#0a2b1b" : "#fff"; c.fillText(p[8], x + w / 2, y + 21 * k); } }
+  // the ball: last second as a trail on the grass, then the ball and its speed
+  if (lz) { const k = Math.round(t * FPS); let a = null; c.strokeStyle = COL[2]; c.lineCap = "round"; for (let i = k - 24; i <= k; i++) { const q = m.bk.get(i); if (!q || q[3] == null) continue; const o = lz.P(q[3], q[4]); if (o[2] < .05) { a = null; continue; } const z1 = [o[0] / o[2], o[1] / o[2]]; if (a && Math.hypot(z1[0] - a[0], z1[1] - a[1]) < 160) { c.lineWidth = 2 + 7 * (i - k + 24) / 24; c.beginPath(); c.moveTo(...a); c.lineTo(...z1); c.stroke(); } a = z1; } }
+  if (bl) { const [, x, y, , , v] = bl; if (!footage) { c.fillStyle = "#fff"; c.beginPath(); c.arc(x, y, 9 * z, 0, 7); c.fill(); } c.strokeStyle = COL[2]; c.lineWidth = 4 * z; c.beginPath(); c.arc(x, y, 18 * z, 0, 7); c.stroke();
+    if (v != null) { c.font = `800 ${38 * z}px "Saira Extra Condensed", sans-serif`; const s = v + " km/h", q = c.measureText(s).width + 22 * z, X = Math.min(VW - q, x + 26 * z), Y = Math.max(0, y - 66 * z); c.fillStyle = COL[2]; c.fillRect(X, Y, q, 46 * z); c.fillStyle = "#0a2b1b"; c.textAlign = "left"; c.fillText(s, X + 11 * z, Y + 36 * z); } }
+}
+
+// ---- the board: same seconds from above, attack going up
+function drawTop(m, f) {
+  const k = 10, X = (x, y) => m.flip ? [(W - y) * k, x * k] : [y * k, (L - x) * k];
+  b.fillStyle = "#123f2a"; b.fillRect(0, 0, 680, 1050); b.fillStyle = "#164a31"; for (let i = 0; i < 14; i += 2) b.fillRect(0, i * 75, 680, 75);
+  const pl = f ? f.p.filter(p => p[1] < 2 && p[6] != null) : [];
+  for (let x = 1; x < L; x += 2) for (let y = 1; y < W; y += 2) { const w = near(pl, x, y); if (w >= 0) { const [u, v] = X(x, y); b.fillStyle = w ? "rgba(255,74,85,.4)" : "rgba(61,123,255,.42)"; b.fillRect(u - 10, v - 10, 20, 20); } }
+  b.strokeStyle = "rgba(243,246,236,.8)"; b.lineWidth = 3; b.beginPath(); LINES.forEach(l => l.forEach((p, i) => { const q = X(...p); i ? b.lineTo(...q) : b.moveTo(...q); })); b.stroke();
+  if (f && f.h) {                                        // how much of the pitch the camera can see
+    const [A, B, C, E, F, G, H, I, J] = f.h, inv = (u, v) => { const n = [F * J - G * I, C * I - B * J, B * G - C * F, G * H - E * J, A * J - C * H, C * E - A * G, E * I - F * H, B * H - A * I, A * F - B * E]; const w = n[6] * u + n[7] * v + n[8]; return [(n[0] * u + n[1] * v + n[2]) / w, (n[3] * u + n[4] * v + n[5]) / w]; };
+    const lz = lens(f), pts = []; for (const u of [0, VW]) { const q = []; for (let v = VH; v >= VH * .1; v -= VH * .05) { const p = inv(u, v); if (lz.P(...p)[2] < .03 || p[1] < -1 || p[1] > W + 25 || p[0] < -40 || p[0] > L + 40) { if (q.length) break; continue; } q.push(p); } pts.push(q); }
+    const ring = [...pts[0], ...pts[1].reverse()]; if (ring.length > 3) { b.save(); b.beginPath(); b.rect(0, 0, 680, 1050); b.clip(); b.setLineDash([12, 9]); b.lineWidth = 3; b.strokeStyle = "#f3f6ec"; b.beginPath(); ring.forEach((p, i) => { const q = X(...p); i ? b.lineTo(...q) : b.moveTo(...q); }); b.closePath(); b.stroke(); b.restore(); b.setLineDash([]); }
+  }
+  if (f && f.l[0] != null) { b.strokeStyle = COL[2]; b.setLineDash([14, 10]); b.lineWidth = 4; b.beginPath(); b.moveTo(0, f.l[0] * k); b.lineTo(680, f.l[0] * k); b.stroke(); b.setLineDash([]); }
+  const n = Math.round(t * FPS); let a = null; b.strokeStyle = COL[2]; b.lineCap = "round"; for (let i = n - 24; i <= n; i++) { const q = m.bk.get(i); if (!q || q[3] == null) continue; const o = X(q[3], q[4]); if (a && Math.hypot(o[0] - a[0], o[1] - a[1]) < 40) { b.lineWidth = 2 + 6 * (i - n + 24) / 24; b.beginPath(); b.moveTo(...a); b.lineTo(...o); b.stroke(); } a = o; }
+  if (f) for (const p of f.p) if (p[6] != null) { const [u, v] = X(p[6], p[7]); b.beginPath(); b.arc(u, v, p[1] === 2 ? 9 : 14, 0, 7); b.fillStyle = COL[p[1]]; b.fill(); b.lineWidth = 3; b.strokeStyle = "#fff"; b.stroke(); }
+  const q = ballAt(m, t); if (q && q[3] != null) { const [u, v] = X(q[3], q[4]); b.beginPath(); b.arc(u, v, 8, 0, 7); b.fillStyle = "#fff"; b.fill(); b.lineWidth = 3; b.strokeStyle = "#0a2b1b"; b.stroke(); }
+  if (!f) { b.fillStyle = "rgba(10,43,27,.6)"; b.fillRect(0, 0, 680, 1050); }
+}
+
+// ---- the speed trace, which is also the timeline
+function drawTrace(m) {
+  const r = Math.min(2, devicePixelRatio || 1), w = tr.clientWidth, h = tr.clientHeight; if (tr.width !== Math.round(w * r)) { tr.width = Math.round(w * r); tr.height = Math.round(h * r); }
+  g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, w, h); const X = s => s / m.dur * w, Y = v => h - 6 - v / 75 * (h - 14);
+  g.fillStyle = "#17502f"; m.frames.forEach((f, i) => { if (f) g.fillRect(X(i * D.step), 0, X(D.step) + 1, h); });
+  g.font = "13px Saira, sans-serif"; g.fillStyle = "#b3ccbc"; g.strokeStyle = "rgba(243,246,236,.25)"; g.lineWidth = 1; for (const v of [25, 50]) { g.beginPath(); g.moveTo(0, Y(v)); g.lineTo(w, Y(v)); g.stroke(); g.fillText(v + " km/h", 4, Y(v) - 3); }
+  for (const now of [false, true]) { g.strokeStyle = now ? COL[2] : "rgba(255,210,63,.45)"; g.lineWidth = 2.5; g.beginPath(); let a = null; for (const q of m.ball) { if (now && q[0] / FPS > t) break; if (q[5] == null) { a = null; continue; } const p = [X(q[0] / FPS), Y(q[5])]; a !== null && q[0] - a < 4 ? g.lineTo(...p) : g.moveTo(...p); a = q[0]; } g.stroke(); }
+  g.fillStyle = "#f3f6ec"; g.fillRect(X(t) - 1.5, 0, 3, h);
+}
+
+function paint() {
+  const m = M[cur], f = at(m, t), bl = ballAt(m, t), other = m.team === D.home ? D.away : D.home;
+  drawCam(m, f, bl); drawTop(m, f); drawTrace(m);
+  let mx = 0; for (const q of m.ball) if (q[0] / FPS <= t && q[5] > mx) mx = q[5];
+  $("kmh").textContent = bl && bl[5] != null ? bl[5] : "–"; $("kmh").className = bl && bl[5] != null ? "" : "off"; $("mx").textContent = mx ? mx + " km/h" : "–";
+  const l = f && f.l, line = l && l[0] != null ? Math.round(l[0]) + " m" : "out of shot";
+  $("sp").textContent = l && l[3] != null ? `${sh(m.team)} ${Math.round(l[3] * 100)}%` : "–"; $("bx").textContent = l ? `${l[1]} v ${l[2]}` : "–"; $("bl").textContent = l ? line : "–";
+  $("note").hidden = !!f; if (!f) $("note").textContent = footage ? "Close-up or replay: nothing to track here" : "The TV cut to a close-up here, so there is nothing to track";
+  $("scrub").value = t; $("scrub").setAttribute("aria-valuetext", t.toFixed(1) + " seconds");
+  for (const e of document.querySelectorAll("#an [data-x]")) e.textContent = { line: l && l[0] != null ? line + " from goal" : "out of shot", box: l ? `${sh(m.team)} ${l[1]} v ${l[2]} ${sh(other)} in the box` : "box count out of shot", space: l && l[3] != null ? `${sh(m.team)} ${Math.round(l[3] * 100)}%` : "–" }[e.dataset.x];
+}
+
+// ---- playing. The clip keeps time when there is one; the computer view skips close-ups
+let last = 0, busy = false;
+const nextSeen = (m, s) => { for (let i = Math.max(0, Math.ceil(s / D.step)); i < m.frames.length; i++) if (m.frames[i]) return i * D.step; return -1; };
+function tick(now) {
+  const m = M[cur], dt = Math.min(.1, (now - last) / 1000); last = now;
+  if (footage) { if (!vid.seeking && vid.readyState > 1 && Math.abs(vid.currentTime - t) > .005) { t = Math.min(m.dur, vid.currentTime); paint(); } }
+  else if (playing) { t += dt * rate; const n = nextSeen(m, t); if (n < 0) t = Math.max(0, nextSeen(m, 0)); else if (n - t > .8) t = n; paint(); }
+  requestAnimationFrame(tick);
+}
+function seek(s) { t = s; if (footage) vid.currentTime = s; paint(); }
+function run(on) { playing = on; $("play").textContent = on ? "Pause" : "Play"; if (footage) on ? vid.play().catch(() => run(false)) : vid.pause(); }
+function setMode(v) { footage = v; $("mv").setAttribute("aria-pressed", v); $("mc").setAttribute("aria-pressed", !v); vid.hidden = !v; if (v) load(); else { vid.pause(); paint(); } }
+// opened as a file the clip plays directly; through a simple local server it is fetched whole, so jumping about still works
+const clips = {};
+async function load() { const n = cur, s = t; if (location.protocol !== "file:" && !clips[n]) { const r = await fetch(`${CLIP_DIR}${n}.mp4`); clips[n] = URL.createObjectURL(await r.blob()); if (n !== cur) return; }
+  vid.src = clips[n] || `${CLIP_DIR}${n}.mp4`; vid.loop = true; vid.onloadedmetadata = () => { vid.currentTime = s; vid.playbackRate = rate; if (playing) run(true); }; }
+if (window.CLIPS) { $("mode").hidden = false; vid.onerror = () => { if (footage) setMode(false); }; $("mv").onclick = () => setMode(true); $("mc").onclick = () => setMode(false); }
+$("play").onclick = () => run(!playing);
+$("rate").onclick = () => { rate = rate === 1 ? .5 : rate === .5 ? .25 : 1; $("rate").textContent = rate === 1 ? "1×" : rate === .5 ? "½×" : "¼×"; vid.playbackRate = rate; };
+$("scrub").oninput = e => { run(false); seek(+e.target.value); };
+addEventListener("keydown", e => { if (e.target.closest("button,input,a")) return; if (e.code === "Space") { e.preventDefault(); run(!playing); } });
+
+// ---- formations that glide from one timing to the next
+const mark = `<g fill="none" stroke="#f3f6ec" stroke-opacity=".6" stroke-width=".35"><rect x=".3" y=".3" width="104.4" height="67.4"/><path d="M52.5 0V68"/><circle cx="52.5" cy="34" r="9.15"/><rect x=".3" y="13.84" width="16.2" height="40.32"/><rect x="88.5" y="13.84" width="16.2" height="40.32"/></g>`;
+function names(pl) {
+  const used = pl.map(p => [p.x - 2, p.y - 2, p.x + 2, p.y + 2]), out = new Map();
+  const hit = r => used.reduce((s, q) => s + Math.max(0, Math.min(r[2], q[2]) - Math.max(r[0], q[0])) * Math.max(0, Math.min(r[3], q[3]) - Math.max(r[1], q[1])), 0);
+  for (const p of [...pl].sort((a, q) => a.y - q.y)) {
+    const w = p.name.length * 1.75, best = [[p.x - w / 2, p.y + 2.4], [p.x - w / 2, p.y - 5.4], [p.x + 2.6, p.y - 1.5], [p.x - 2.6 - w, p.y - 1.5]]
+      .map(([x, y]) => [Math.min(Math.max(x, .5), 104.5 - w), Math.min(Math.max(y, .5), 68.5)]).map(([x, y]) => [x, y, x + w, y + 3]).reduce((a, q) => hit(q) < hit(a) - .01 ? q : a);
+    used.push(best); out.set(p.name, [best[0] + w / 2 - p.x, best[1] + 2.6 - p.y]);
+  }
+  return out;
+}
+$("shapes").innerHTML = [D.home, D.away].map((n, i) => `<div><div class="th"><h3 id="fn${i}"></h3><span class="m" id="fh${i}"></span></div><svg class="fx" id="fs${i}" viewBox="0 0 105 72" role="img" aria-label="${esc(n)} formation around this timing">${mark}<path class="avg" d="M0 0V68" stroke="${COL[2]}" stroke-width=".5" stroke-dasharray="1.6 1.2"/></svg></div>`).join("");
+function shapes(m, before) {
+  const s = m.shapes;
+  $("shh").textContent = `Formations around ${m.label}`;
+  [D.home, D.away].forEach((n, i) => {
+    const q = s.teams[n], svg = $("fs" + i), pos = names(q.players), seen = new Set(), old = before && before !== m && before.shapes.teams[n];
+    $("fn" + i).textContent = `${n}: ${q.listed} on paper`;
+    const d = old ? Math.round(q.height) - Math.round(old.height) : 0;
+    $("fh" + i).textContent = `${Math.round(q.height)} m from their own goal on average` + (old && d ? `, ${Math.abs(d)} m ${d > 0 ? "further forward" : "deeper"} than at ${before.label}` : "");
+    svg.querySelector(".avg").style.transform = `translateX(${q.height}px)`;
+    for (const p of q.players) {
+      seen.add(p.name); let e = [...svg.querySelectorAll("g.p")].find(z => z.dataset.n === p.name), [u, v] = pos.get(p.name);
+      if (!e) { e = document.createElementNS("http://www.w3.org/2000/svg", "g"); e.setAttribute("class", "p"); e.dataset.n = p.name; e.innerHTML = `<circle r="1.9" fill="${COL[i]}" stroke="#fff" stroke-width=".4"/><text font-size="3.2" font-weight="600" text-anchor="middle" fill="#fff">${esc(p.name)}</text>`; e.style.opacity = 0; e.style.transform = `translate(${p.x}px,${p.y}px)`; svg.append(e); e.getBoundingClientRect(); }
+      e.style.opacity = 1; e.style.transform = `translate(${p.x}px,${p.y}px)`; e.lastChild.setAttribute("x", u); e.lastChild.setAttribute("y", v);
+    }
+    for (const e of svg.querySelectorAll("g.p")) if (!seen.has(e.dataset.n)) { e.style.opacity = 0; setTimeout(() => { if (e.style.opacity === "0") e.remove(); }, 520); }
+  });
+  $("shcap").textContent = `Each dot is a player's average position on the ball from ${s.window[0]}' to ${s.window[1]}', attacking left to right. The dashed line is the whole team's average. Players with fewer than 3 touches are left out, so a team without much of the ball can show fewer than 10 outfield players.`;
+}
+
+const nice = s => s.replace(/->/g, "to").toLowerCase().replace(/(^|: )([a-z\u00e0-\u00ff])/g, (_, a, z) => a + z.toUpperCase()).replace(/\b(france|belgium|griezmann|umtiti|mertens|demb\u00e9l\u00e9|carrasco|fellaini|nzonzi|tolisso|giroud|matuidi)/g, z => z[0].toUpperCase() + z.slice(1)).replace(/^\d+' /, "").replace("Umtiti head", "Umtiti's header");
+// FIFA doesn't allow its video inside other sites, so this opens it on FIFA's own channel, at the right second where its 10-minute cut has the moment
+const YT = "https://www.youtube.com/watch?v=XnTYFrDMy6w", YT_AT = { "51'": 248, "65'": 378, "81'": 419 };
+document.body.classList.toggle("local", !!window.CLIPS);
+$("yt").onclick = () => run(false);
+function pick(i) {
+  const before = prev, m = M[i]; cur = i; prev = m;
+  document.querySelectorAll("#pins button").forEach((e, k) => e.setAttribute("aria-pressed", k === i));
+  $("ttl").textContent = `${m.label}  ${nice(m.caption)}`; $("scrub").max = m.dur;
+  const sec = YT_AT[m.label]; $("yt").href = YT + (sec ? `&t=${sec}s` : ""); $("yt").textContent = sec ? "Watch this moment on FIFA's YouTube" : "Watch the match on FIFA's YouTube";
+  $("an").innerHTML = m.analysis.split("·").map(x => x.trim()).filter(x => x && !/^space/.test(x)).map(x => `<li>${esc(/^xG/.test(x) ? "Expected goals" + x.slice(2) : x[0].toUpperCase() + x.slice(1)).replace(/\{(\w+)\}/g, '<span data-x="$1"></span>')}</li>`).join("");
+  t = Math.max(0, nextSeen(m, 0)); shapes(m, before); mom(); if (footage) load(); paint();
+}
+$("pins").innerHTML = M.map((m, i) => `<button type="button" style="--c:${tc(m.team)}" aria-label="${esc(m.label)} ${esc(nice(m.caption))}"><b>${esc(m.label)}</b><span>${esc(nice(m.caption))}</span></button>`).join("");
+document.querySelectorAll("#pins button").forEach((e, i) => e.onclick = () => pick(i));
+
+// ---- momentum, which is also the menu
+const mo = D.momentum, N = mo.momentum.length;
+const mx = m => { const n = parseInt(m.label) + (+(m.label.split("+")[1] || "0").replace("'", "")) - 1; let k = mo.minutes.lastIndexOf(n); return k < 0 ? N - 1 : k; };
+function mom() {
+  const w = $("mom").clientWidth, hi = Math.max(...mo.momentum.map(Math.abs)) * 1.15, bw = w / N, mid = 68; let s = "";
+  M.forEach((m, i) => { const x = (mx(m) + .5) * bw; s += `<rect x="${x - bw * .9}" y="0" width="${bw * 1.8}" height="136" fill="#f3f6ec" opacity="${i === cur ? .3 : .09}"/>`; });
+  s += mo.momentum.map((v, i) => { const q = Math.abs(v) / hi * 62; return `<rect x="${i * bw + 1}" width="${Math.max(1, bw - 2)}" y="${v > 0 ? mid - q : mid}" height="${q}" fill="${v > 0 ? COL[0] : COL[1]}"/>`; }).join("");
+  s += `<path d="M0 ${mid}H${w}" stroke="#f3f6ec" stroke-opacity=".5"/>`;
+  s += mo.marks.filter(k => k.kind === "goal").map(k => { const x = (k.x + .5) * bw; return `<circle cx="${x}" cy="9" r="7" fill="#fff"/><text x="${x + 12}" y="14" font-size="14" font-weight="600" fill="#f3f6ec">${esc(k.text)} ${k.minute}'</text>`; }).join("");
+  s += `<text x="${w}" y="14" font-size="14" font-weight="600" text-anchor="end" fill="#8fb2ff">${w > 620 ? "France on top" : "France"}</text><text x="${w}" y="132" font-size="14" font-weight="600" text-anchor="end" fill="#ff8f96">${w > 620 ? "Belgium on top" : "Belgium"}</text>`;
+  $("mom").innerHTML = s;
+}
+$("mom").onclick = e => { const x = e.offsetX / $("mom").clientWidth * N; pick(M.map((m, i) => [Math.abs(mx(m) - x), i]).sort((a, q) => a[0] - q[0])[0][1]); };
+new ResizeObserver(() => { mom(); paint(); }).observe($("mom"));
+
+// ---- the rest of the page
+$("form").innerHTML = [D.home, D.away].map((n, i) => { const F = D.formations, get = k => F.positions.find(p => p.team === n && p.spell === k).players, a = get("before"), z = get("after"), real = new Set(F.moves.filter(m => m.team === n && m.real).map(m => m.player)), pos = names(z);
+  return `<div><div class="th"><h3>${esc(n)}: ${esc(F.listed[n])} on paper</h3></div><svg class="fx" viewBox="0 0 105 72" role="img" aria-label="${esc(n)} average positions before the goal and after the hour">${mark}` +
+    a.map(p => { const q = z.find(o => o.name === p.name); return (q && real.has(p.name) ? `<path d="M${p.x} ${p.y}L${q.x} ${q.y}" stroke="${COL[2]}" stroke-width=".6"/>` : "") + `<circle cx="${p.x}" cy="${p.y}" r="1.7" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width=".4"/>`; }).join("") +
+    z.map(p => `<circle cx="${p.x}" cy="${p.y}" r="1.9" fill="${COL[i]}" stroke="#fff" stroke-width=".4"/>`).join("") + z.map(p => `<text x="${p.x + pos.get(p.name)[0]}" y="${p.y + pos.get(p.name)[1]}" font-size="3.2" font-weight="600" text-anchor="middle" fill="#fff">${esc(p.name)}</text>`).join("") + "</svg></div>"; }).join("");
+const LD = D.leading, BX = D.box, SP = D.speeds;
+const B = D.ball, ink = n => n === D.home ? "#2459d6" : "#cf2536", sm = Math.max(...B.shots.map(x => x.kmh));
+$("ballp").textContent = `Mostly, yes. I matched ${B.matched} ground passes in the video to StatsBomb's own timing, and the YOLO speed was typically within ${B.median_error_kmh.toFixed(0)} km/h (correlation ${B.correlation}). It tends to read low, and it only works along the ground: a ball in the air fools the camera maths. Over the whole match both teams passed at the same pace, about ${B.statsbomb_median[D.home]} km/h for ${D.home} and ${B.statsbomb_median[D.away]} for ${D.away}.`;
+$("shots").innerHTML = B.shots.map(x => `<div class="shot"><span>${esc(x.player)} ${x.minute}'</span><div class="bar"><i style="width:${x.kmh / sm * 100}%;background:${tc(x.team)}"></i></div><b>${x.kmh} km/h</b></div>`).join("");
+$("stats").innerHTML = D.stats.map(r => { const a = parseFloat(r.home), z = parseFloat(r.away), k = a / (a + z || 1) * 100; return `<div class="lab">${esc(r.label[0].toUpperCase() + r.label.slice(1))}</div><div class="r"><b>${esc(r.home)}</b><div class="bar"><i style="width:${k}%;background:${ink(D.home)}"></i><i style="width:${100 - k}%;background:${ink(D.away)}"></i></div><b>${esc(r.away)}</b></div>`; }).join("");
+$("subs").innerHTML = D.subs.map(s => `<div class="sub" style="--c:${ink(s.team)}"><h3>${s.minute}' ${esc(s.on)} on, ${esc(s.off)} off</h3><p class="m">${esc(s.roles)}</p><p>${esc(s.metric)}: <b>${esc(s.before)}</b> before, <b>${esc(s.after)}</b> after</p></div>`).join("");
+
+// ---- does leading make teams drop deeper? (script 20)
+const signed = v => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(1) + " m";
+const rows = (q, col) => { const lo = Math.min(...q.map(x => x.low), 0) - .5, hi = Math.max(...q.map(x => x.high), 0) + .5, X = v => (v - lo) / (hi - lo) * 100;
+  return q.map(x => `<div><span>${esc(x.name)}</span><span class="t"><i style="left:${X(Math.min(0, x.v))}%;width:${Math.abs(X(x.v) - X(0))}%;background:${col}"></i><i class="r" style="left:${X(x.low)}%;width:${X(x.high) - X(x.low)}%"></i><i class="z" style="left:${X(0)}%"></i></span><b>${signed(x.v)}</b></div>`).join(""); };
+if (LD) { const e = LD.effect.defending.leading, f = LD.team.defending.filter(x => x.change != null), down = f.filter(x => x.change < 0), sure = f.filter(x => x.high < 0);
+  $("leadp").textContent = `Usually, and so do most teams. Across all ${LD.matches} matches of the 2018 World Cup, teams defended about ${Math.abs(e.metres)} metres deeper when they were leading than when the score was level, and it started within the first ten minutes. France defended deeper in ${down.length} of the ${f.length} matches they led. The exception was this one.`;
+  $("leadall").innerHTML = rows(LD.spells.defending.map((x, i) => ({ name: LD.since[i][1] < 99 ? LD.since[i].join("–") + " min" : LD.since[i][0] + "+ min", v: x.metres, low: x.low, high: x.high })), COL[2]);
+  $("leadfra").innerHTML = rows(f.map(x => ({ name: x.other, v: x.change, low: x.low, high: x.high })), COL[0]);
+  $("leadn").textContent = `Bars show how much deeper (left) or higher (right) a team's tackles, pressures and other defending happened when leading. Thin lines are 95% ranges. For all teams, each is compared with itself in the same match, allowing for how teams change as a game goes on (overall range ${Math.abs(e.high).toFixed(1)} to ${Math.abs(e.low).toFixed(1)} m). France's bars are the plain before-and-after difference; one match is a small sample, and only ${sure.map(x => x.other).join(" and ")} are clear on their own. Some of the drop is the losing team pushing them back, not a choice.`;
+  const lab = ["Before the goal", "Straight after", "After Mertens came on", "After France's changes"];
+  $("leadsp").innerHTML = LD.match_spells.map((x, i) => `<div style="--w:${Math.max(16, x.end - x.start)};--c:${i === 1 ? COL[2] : COL[0]}"><b>${Math.round(x.defending)} m</b>${lab[i]}<br><span class="m">${x.start}'–${x.end}', ${x.n_defending} actions</span></div>`).join(""); }
+// ---- Belgium's way into the box (script 21)
+if (BX && BX.spells.length > 3) { const all = x => x.cross + x.pass + x.carry, S = BX.spells, best = S[2], end = S[3], tot = k => BX.before[k] + BX.after[k], hz = BX.dribbles[0], nm = { cross: "Crosses", pass: "Other passes", carry: "Runs with the ball" }, mxv = Math.max(...["cross", "pass", "carry"].flatMap(k => [BX.usual[k], tot(k)]));
+  $("belsp").innerHTML = S.map((x, i) => `<div style="--w:${Math.max(17, x.end - x.start)};--c:${i === 2 ? ink(D.away) : "#8a9c90"}"><b>${all(x)}</b>attempts<br>${x.xg.toFixed(2)} xG<br><span class="m">${Math.round(x.start - .1)}'–${x.end > 90 ? "end" : Math.round(x.end - .1) + "'"}</span></div>`).join("");
+  $("belp").textContent = `Belgium's best spell came after Mertens replaced Dembélé: ${all(best)} attempts to get into the box in ${Math.round(best.end - best.start)} minutes, including a Fellaini header off target from a Mertens cross. Then Fellaini went off for Carrasco, and they managed ${all(end)} more in the last ${Math.round(end.end - end.start)}. Keeping Fellaini on as the target looks like the better bet. That can't be proved from one match: France also brought on fresh legs in that spell.`;
+  $("belmix").innerHTML = ["cross", "pass", "carry"].map(k => `<div class="lab">${nm[k]}</div>` + [["this match", tot(k), ink(D.away)], ["usual", BX.usual[k], "#8a9c90"]].map(([n, v, col]) => `<div class="shot" style="margin:3px 0;grid-template-columns:5.6em 1fr 2.6em"><span class="m">${n}</span><div class="bar"><i style="width:${v / mxv * 100}%;background:${col}"></i></div><b>${v}</b></div>`).join("")).join("");
+  const R = BX.rate;
+  $("belq").textContent = `"Usual" is their average in their other ${BX.usual_matches} matches. They crossed more and ran at the box less, only ${BX.after.carry === 1 ? "once" : BX.after.carry + " times"} after going behind, while ${hz.player} beat his man ${hz.won} times out of ${hz.tried}. But "stop crossing" would be the wrong lesson. Across the tournament a run into the box looked worth more than a cross (${R.carry.xg} expected goals against ${R.cross.xg}), until you count the runs that failed just outside it. Then the advantage disappeared (${R["carry, counting lost balls"].xg}).`; }
+// ---- running speeds (script 22)
+if (SP) { const find = (c, n) => c.players.find(x => x.player === n), who = "Mbappé", a = find(SP[0], who), b2 = find(SP[1], who), top1 = SP[1].players[0], runners = SP[0].players.slice(0, 3).map(x => x.player);
+  $("spp").textContent = `About ${a.best} km/h in the ${SP[0].label} counter and ${b2.best} in the ${SP[1].label} one, so quick, but not flat out: FIFA reported 37 km/h for him against Argentina earlier in the tournament. In the first counter ${runners.slice(0, 2).join(" and ")} ran just as fast. In the last one the runner to watch was ${top1.player}, at about ${top1.best}.`;
+  $("speeds").innerHTML = SP.map(c => `<div><h3>${esc(c.label)} counter</h3>${c.players.slice(0, 6).map(x => `<div class="shot"><span>${x.player === who ? `<strong>${who}</strong>` : esc(x.player)}</span><div class="bar"><i style="width:${x.best / 37 * 100}%;background:${tc(x.team)}"></i></div><b>${x.best} km/h</b></div>`).join("")}</div>`).join(""); }
+
+pick(2);
+setMode(footage);
+if (!playing) $("play").textContent = "Play";
+requestAnimationFrame(n => { last = n; tick(n); });
+}
+</script>
+</body>
+</html>
