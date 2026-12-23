@@ -13,7 +13,7 @@ The worked example is **France at the 2018 World Cup**, which they won.
 
 ---
 
-**[See the interactive page](https://dulcet-kitsune-27f1be.netlify.app)**
+
 
 ## Key findings: France 1-0 Belgium, World Cup semi-final 2018
 
